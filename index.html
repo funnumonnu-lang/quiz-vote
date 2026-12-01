@@ -310,6 +310,9 @@
     border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:13px 15px;
     box-shadow:var(--sh-1);transition:border-color .14s,box-shadow .14s,transform .08s}
   .room:hover{border-color:var(--indigo);box-shadow:var(--sh-2)}
+  .room.live{border-color:var(--indigo);background:var(--indigo-tint)}
+  .kind-tag.live{color:var(--indigo);background:var(--indigo-soft)}
+  .kind-tag.live .pulse{width:6px;height:6px;margin-right:5px;vertical-align:1px}
   .room:active{transform:translateY(1px)}
   .room-code{font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:.14em;
     color:var(--indigo);background:var(--indigo-soft);border-radius:var(--r-s);padding:6px 10px;flex:none}
@@ -1664,10 +1667,12 @@ async function renderRoomList(){
           <span class="tiny" style="display:block;font-weight:400">この部屋は見つかりません（削除済み）</span></span>
         <button class="btn ghost sm rmRoom" data-r="${s.room}">控えを消す</button>
       </div>`;
-    return `<div class="room openRoom" data-r="${v.room}" role="button" tabindex="0">
+    const live=(v.phase==='live');
+    return `<div class="room openRoom ${live?'live':''}" data-r="${v.room}" role="button" tabindex="0">
         <span class="room-code">${v.room}</span>
         <span class="room-t">${esc(v.title||'（無題）')}
           <span class="tiny" style="display:block;font-weight:400">${phaseText(v)} ／ ${v.questions}問 ／ 参加 ${v.peers}人</span></span>
+        ${live?'<span class="kind-tag live"><span class="pulse"></span>進行中</span>':''}
         <span class="kind-tag ${v.kind==='poll'?'poll':''}">${v.kind==='poll'?'アンケート':'クイズ'}</span>
         <span class="room-d">${fmtDate(v.at)}</span>
         <button class="x rmRoom" data-r="${v.room}" title="この端末の控えを消す">×</button>
@@ -2583,19 +2588,8 @@ async function boot(){
   if(qp.get('api')) saveSession();
   const urlRoom=qp.get('room');
 
-  if(sess&&sess.role==='host'&&sess.room&&sess.hostKey&&!urlRoom){
-    try{
-      const r=await call('getConfig',{room:sess.room,hostKey:sess.hostKey});
-      if(r&&r.ok){
-        S.role='host'; S.room=sess.room; S.hostKey=sess.hostKey;
-        S.config=r.config; S.answers={correct:r.correct||[]};
-        S.tab=r.config.phase==='edit'?'edit':'run';
-        if((r.config.revealed||[]).length) await loadResults();
-        rememberRoom(sess.room,sess.hostKey,r.config.title);
-        startPoll(); renderHost(); return;
-      }
-    }catch(e){}
-  }
+  // 出題者は、開いたときは必ずホーム画面から。
+  // 前の部屋は「前につくった部屋に戻る」の一覧に出るので、そこから選んで入ります。
   if(sess&&sess.role==='guest'&&sess.room&&sess.name&&(!urlRoom||urlRoom===sess.room)){
     try{
       const r=await call('getConfig',{room:sess.room});
