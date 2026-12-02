@@ -384,7 +384,10 @@
    1問ずつ「投票を開ける → 締め切る → 結果を発表」を進めます
    ここに Apps Script の /exec URL を入れると設定画面を省けます
    ============================================================ */
-const API_URL = '';
+/* 既定の保存先。ここにURLを入れておくと、受け取った人はGASの設定なしで使えます。
+   空にすると、はじめに接続先を決める画面から始まります（配布ZIPはこちら）。 */
+const API_URL  = 'https://script.google.com/macros/s/AKfycbwyahhe34TQ8T0pVUu2pfDZ_eAtg6rmLrrVPvvvZzETSL25pNzFewSITLAEdVScYqEPqg/exec';
+const API_NAME = 'mokumeの共有シート';   // 既定の保存先の呼び名（画面に出ます）
 
 // 出題者を限定する合言葉。?host=合言葉 を付けて開いたときだけ「部屋をつくる」が出ます。
 // 空にすると、参加リンク以外から開いた人は誰でも部屋を作れます。
@@ -398,6 +401,8 @@ const LS    = 'quiz.v2';
 const LSR   = 'quiz.v2.rooms';   // 出題者としてつくった部屋の控え
 
 const API = { url: API_URL };
+/* 既定の保存先をそのまま使っているか（自分のシートに切り替えていないか） */
+function usingDefault(){ return !!API_URL && API.url===API_URL; }
 
 const S = {
   role:null, room:'', hostKey:'', name:'', pid:'',
@@ -460,7 +465,8 @@ function setOffline(v){
 /* ---------- セッション ---------- */
 function saveSession(){
   try{ localStorage.setItem(LS,JSON.stringify({
-    api:API.url, owner:S.owner?1:0,
+    // 既定の保存先のときは覚えない。あとで既定を差し替えても、そのまま追随できるようにする
+    api:usingDefault()?'':API.url, owner:S.owner?1:0,
     role:S.role, room:S.room, hostKey:S.hostKey, name:S.name, pid:S.pid })); }catch(e){}
 }
 function loadSession(){ try{ return JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){ return null; } }
@@ -517,7 +523,8 @@ function tallySVG(n){
 }
 function joinURL(room){
   const u=new URL(location.href); u.hash=''; u.search='?room='+room;
-  if(!API_URL&&API.url) u.search+='&api='+encodeURIComponent(API.url);
+  // 既定の保存先を使っているときは付けない（参加者側も同じ既定を読むため）
+  if(API.url&&API.url!==API_URL) u.search+='&api='+encodeURIComponent(API.url);
   return u.toString();
 }
 function sigOf(c){ return c?[c.phase,c.cur,c.qphase,(c.revealed||[]).length,c.title,c.total].join('|'):''; }
@@ -1477,14 +1484,27 @@ function screenSetup(){
   $('#bar').innerHTML='<span class="brand">投 票 ク イ ズ</span>';
   $('#dock').innerHTML='';
   const already=!!API.url;
+  const onDefault=usingDefault();
   $('#app').innerHTML=`
     <div class="hero" style="padding-bottom:14px">
-      <h1>${already?'接続先を変える':'はじめに接続先を決めます'}</h1>
-      <p class="lead">設問も回答も、<b>あなた自身のGoogleスプレッドシート</b>に保存されます。<br>
-        他の人のデータと混ざることはありません。</p></div>
+      <h1>${already?'データの保存先を変える':'はじめに保存先を決めます'}</h1>
+      <p class="lead">${onDefault
+        ? 'いまは <b>'+esc(API_NAME)+'</b> に保存されています。<br>'
+          +'自分のスプレッドシートに切り替えると、設問も回答もすべて自分の手元に残ります。'
+        : '設問も回答も、<b>あなた自身のGoogleスプレッドシート</b>に保存されます。<br>'
+          +'他の人のデータと混ざることはありません。'}</p></div>
+
+    ${(API_URL&&!onDefault)?`<div class="card pad stack" style="margin-bottom:16px">
+      <div><div class="eyebrow">いまの保存先</div>
+        <h2 class="sect-t" style="margin-top:4px">自分のスプレッドシート</h2></div>
+      <div class="link">${esc(API.url)}</div>
+      <button class="btn ghost" id="useDefault">${esc(API_NAME)}に戻す</button>
+      <p class="tiny">戻しても、自分のシートに入ったデータは消えません。
+        もう一度このURLを貼れば、いつでも戻ってこられます。</p>
+    </div>`:''}
 
     <div class="card pad stack" style="margin-bottom:16px">
-      <div class="eyebrow">用意するもの</div>
+      <div class="eyebrow">自分のシートにするとき、用意するもの</div>
       <div id="setupSteps">${[
         ['Googleスプレッドシートを新しく作る','名前は何でも構いません（例：投票クイズDB）'],
         ['拡張機能 › Apps Script を開き、配布された gas-code.gs を貼り付けて保存する',
@@ -1509,6 +1529,17 @@ function screenSetup(){
     ${already?`<p class="tiny center" style="margin:20px 0">
       <a href="#" id="setupBack" style="color:var(--ink-3)">やめて戻る</a></p>`:''}`;
   const bk=$('#setupBack'); if(bk) bk.onclick=e=>{e.preventDefault();screenStart();};
+  const ud=$('#useDefault');
+  if(ud) ud.onclick=async()=>{
+    ud.disabled=true; ud.textContent='確認中…';
+    const prev=API.url; API.url=API_URL;
+    try{
+      const r=await call('ping',{});
+      if(!r||!r.ok) throw new Error('bad');
+      saveSession(); toast(API_NAME+'に戻しました'); screenStart();
+    }catch(e){ API.url=prev; ud.disabled=false; ud.textContent=API_NAME+'に戻す';
+      toast('既定の保存先につながりません'); }
+  };
   $('#apisave').onclick=async()=>{
     const v=($('#apiu').value||'').trim();
     if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)){ toast('/exec で終わるURLを入れてください'); return; }
@@ -1588,7 +1619,8 @@ function screenStart(prefill){
       ? hostCards+`<div style="margin-top:14px">${joinCard}</div>`   // 出題者にはつくる導線を先に
       : joinCard}
     ${canCreate?`<p class="tiny center" style="margin:22px 0">
-      <a href="#" id="rst" style="color:var(--ink-3)">接続先を変更する</a></p>`:''}`;
+      データの保存先：<b>${usingDefault()?esc(API_NAME):'自分のスプレッドシート'}</b>
+      <a href="#" id="rst" style="color:var(--ink-3)">変更する</a></p>`:''}`;
 
   const rstb=$('#rst'); if(rstb) rstb.onclick=e=>{e.preventDefault();screenSetup();};
   const makeRoom=async(btn,kind)=>{
@@ -2582,11 +2614,14 @@ async function sync(){
 async function boot(){
   const sess=loadSession();
   const qp=new URLSearchParams(location.search);
-  API.url=API_URL||qp.get('api')||(sess&&sess.api)||'';
+  // 既定の保存先は「初期値」。自分で選んだ接続先があれば、そちらを優先する
+  API.url=qp.get('api')||(sess&&sess.api)||API_URL||'';
   S.owner=!!(sess&&sess.owner)&&!qp.get('api');   // 参加リンクで上書きされた端末は持ち主扱いにしない
   if(!API.url){ screenSetup(); return; }
   if(qp.get('api')) saveSession();
   const urlRoom=qp.get('room');
+  // 合言葉つきのリンクで一度開いたら、その端末では以後つけなくてよい
+  if(HOST_PASS&&qp.get('host')===HOST_PASS&&!urlRoom){ S.owner=true; saveSession(); }
 
   // 出題者は、開いたときは必ずホーム画面から。
   // 前の部屋は「前につくった部屋に戻る」の一覧に出るので、そこから選んで入ります。
