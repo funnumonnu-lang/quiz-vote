@@ -1594,6 +1594,17 @@ function screenStart(prefill){
         <h2 class="sect-t" style="margin-top:4px">前につくった部屋に戻る</h2></div>
       <div id="roomList"></div>
     </div>
+    <div class="card pad" style="margin-top:14px;background:var(--indigo-tint);border-color:var(--indigo-soft)">
+      <div class="row">
+        <div style="flex:1;min-width:190px">
+          <div class="eyebrow">もうひとつの使い方</div>
+          <div style="font-size:14px;margin-top:3px"><b>その場投票</b>
+            — 準備なしで、思いついた質問をその場で聞く</div>
+        </div>
+        <a class="btn ghost sm" style="text-decoration:none"
+           href="./sonoba.html${qp.get('host')?'?host='+encodeURIComponent(qp.get('host')):''}">開く</a>
+      </div>
+    </div>
     <details class="fold" style="margin-top:14px">
       <summary>別の端末でつくった部屋を開く</summary>
       <div class="fold-in stack">
