@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>投票クイズ</title>
+<title>サクッと投票＆クイズ</title>
 <style>
   :root{
     /* 墨と和紙 */
@@ -404,6 +404,60 @@
   .home-btn{display:inline-flex;align-items:center;gap:6px}
   .home-btn svg{flex:none}
   @media (max-width:560px){ .home-btn .lbl{display:none} .home-btn{padding:7px 9px} }
+
+  /* ---- ツール名 ---- */
+  .brand-pre{font-size:.8em;color:var(--indigo);margin-right:2px}
+  @media (max-width:420px){ .brand-pre{display:none} }
+  .kind-tag.quiz{color:var(--indigo);background:var(--indigo-soft)}
+  .kind-tag.sonoba{color:var(--green);background:var(--green-soft)}
+
+  /* ---- ホーム（はじめる・最近の部屋・参加） ---- */
+  .home-hero{text-align:center;padding:26px 0 6px}
+  .home-hero .lead{margin-top:10px}
+  .home-sec{margin-top:26px}
+  .home-h{font-size:17px;margin:0 0 12px}
+  .pass-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+  .pass-line input{max-width:300px}
+  .start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media (max-width:640px){ .start-grid{grid-template-columns:1fr} }
+  .start{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;
+    background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-l);padding:18px 18px 16px;
+    color:var(--ink);box-shadow:var(--sh-1);transition:border-color .15s,box-shadow .15s,transform .08s}
+  .start:hover{border-color:var(--indigo);box-shadow:var(--sh-2)}
+  .start:active{transform:translateY(1px)}
+  .start:focus-visible{outline:3px solid var(--indigo-soft);outline-offset:2px}
+  .start.busy{opacity:.6;pointer-events:none}
+  .start-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:var(--indigo-soft);color:var(--indigo)}
+  #mkPoll .start-ic{background:var(--mustard-soft);color:#7a5409}
+  #mkS .start-ic{background:var(--green-soft);color:var(--green)}
+  .start-t{font-family:var(--mincho);font-weight:700;font-size:17px;margin-top:4px}
+  .start-d{font-size:13px;color:var(--ink-2);line-height:1.6;flex:1}
+  .start-go{margin-top:8px;font-size:13.5px;font-weight:700;color:#fff;background:var(--indigo);
+    border-radius:10px;padding:7px 14px}
+  #mkPoll .start-go{background:var(--ink)}
+  #mkS .start-go{background:var(--green)}
+  .room.gone{opacity:.55;cursor:default}
+  .room-s{display:block;font-size:12px;font-weight:400;color:var(--ink-2)}
+  .join-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--base-2);
+    border-radius:var(--r);padding:12px 14px}
+  .join-l{font-size:13.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+  .join-line input{background:#fff}
+
+  @media (max-width:640px){
+    .start{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ic t go" "ic d go";
+      align-items:center;column-gap:12px;row-gap:0;padding:12px 14px;border-radius:var(--r)}
+    .start-ic{grid-area:ic;width:36px;height:36px}
+    .start-t{grid-area:t;margin:0;font-size:16px}
+    .start-d{grid-area:d;font-size:12px;line-height:1.5}
+    .start-go{grid-area:go;margin:0;padding:7px 12px}
+    .start-grid{gap:8px}
+  }
+  @media (max-width:560px){
+    .room .room-d{display:none}
+    .room .room-t{min-width:0;flex:1;overflow:hidden}
+    .room .room-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  }
 </style>
 </head>
 <body>
@@ -413,7 +467,11 @@
 <div id="toast" class="toast"></div>
 
 <script>
+/* ページの移動（テストでは window.__navHook で移動先を受け取る） */
+function navTo(u){ if(window.__navHook) return window.__navHook(u); location.href=u; }
+
 const BRAND_ICON='<svg width="18" height="18" viewBox="0 0 30 32" fill="none" stroke="var(--indigo)" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3,4 H27"/><path d="M16,4 V28"/><path d="M16,16 H26"/><path d="M8,13 V28"/><path d="M3,28 H27"/></svg>';
+const BRAND_NAME='<span class="brand"><span class="brand-pre">サクッと</span>投票＆クイズ</span>';
 const HOME_ICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>';
 
 /* ============================================================
@@ -1530,7 +1588,7 @@ function applyImport(r){
    設定画面
    ============================================================ */
 function screenSetup(){
-  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+'<span class="brand">投票クイズ</span></span>';
+  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+BRAND_NAME+'</span>';
   $('#dock').innerHTML='';
   const already=!!API.url;
   const onDefault=usingDefault();
@@ -1607,105 +1665,131 @@ function screenSetup(){
 /* ============================================================
    トップ
    ============================================================ */
+/* ============================================================
+   ホーム（クイズ・アンケート・超サクッとモード〔sonoba.html〕の入口をまとめる）
+     ① はじめる … 3つから選ぶ
+     ② 最近の部屋 … 3種類をまとめて新しい順
+     ③ 参加者として入る … コード1つで、クイズの部屋にもその場投票にも入れる
+   参加リンク（?room=）から来た人には、③の入室だけを見せる
+   ============================================================ */
+const LSE_SONOBA = 'sonoba.v1.events';   // その場投票（sonoba.html）がつくったイベントの控え
+const ICONS = {
+  quiz:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2v.1"/></svg>',
+  poll:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.6 1.6L8.5 5"/><path d="M4 12.5l1.6 1.6 2.9-3.1"/><path d="M4 18.5l1.6 1.6 2.9-3.1"/><path d="M12 7h8M12 13h8M12 19h8"/></svg>',
+  sonoba:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>'
+};
+function loadSonoba(){ try{ return JSON.parse(localStorage.getItem(LSE_SONOBA)||'[]'); }catch(e){ return []; } }
+function forgetSonoba(ev){ try{ localStorage.setItem(LSE_SONOBA,JSON.stringify(loadSonoba().filter(r=>r.ev!==ev))); }catch(e){} }
+function sonobaURL(q){ const u=new URL('sonoba.html',location.href); u.search=q; u.hash=''; return u.toString(); }
+
 function screenStart(prefill){
-  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+'<span class="brand">投票クイズ</span></span>';
+  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+BRAND_NAME+'</span>';
   $('#dock').innerHTML='';
   const qp=new URLSearchParams(location.search);
   const fromLink=!!qp.get('room');
   const code=prefill||qp.get('room')||'';
-  // 参加リンクから開いた人には入室だけを見せる。合言葉を設定していれば、それも条件に加える。
-  // 参加リンクから来た人には入室だけ。それ以外は、合言葉つきで開いたか、
-  // 自分でこの端末の接続先を設定した人（＝そのスプレッドシートの持ち主）だけが部屋をつくれる
+  // 参加リンクから来た人には入室だけ。合言葉の本当の確認はGAS（CREATE_PASS）で行う
   const canCreate = !fromLink && (!HOST_PASS || qp.get('host')===HOST_PASS || S.owner || !!S.pass);
   const knownPass = S.pass || qp.get('host') || '';
   const askPass = canCreate && S.needPass && !knownPass;   // GASが合言葉を求めていて、この端末はまだ知らない
 
-  const joinCard=`<div class="card pad stack">
-      <div><div class="eyebrow">参加する</div>
-        <h2 class="sect-t" style="margin-top:4px">${fromLink?'表示名を入れる':'部屋コードで入る'}</h2></div>
-      <div class="row">
-        <input type="text" id="rc" placeholder="コード（例 K7QM）" maxlength="6" value="${esc(code)}"
-               style="flex:1;min-width:130px;text-transform:uppercase;font-family:var(--mono);letter-spacing:.2em">
-        <input type="text" id="nm" placeholder="表示名" maxlength="20" style="flex:1;min-width:130px">
-      </div>
-      <button class="btn primary ${fromLink?'wide':''}" id="jn">参加する</button>
-      <p class="tiny">同じ表示名で入り直すと、それまでの回答を引き継ぎます。</p>
-    </div>`;
-
-  const hostCards=`<div class="card pad stack">
-      <div><div class="eyebrow">出題する</div>
-        <h2 class="sect-t" style="margin-top:4px">新しい部屋をつくる</h2>
-        <p class="tiny">${DEF_Q}問・${DEF_C}択のひな形ができます。設問数も選択肢もあとから変えられます。</p></div>
-      ${askPass?`<input type="text" id="hp" placeholder="合言葉（配布元から聞いたもの）" autocomplete="off" style="max-width:320px">`:''}
-      <div class="row">
-        <button class="btn primary" id="mk">クイズをつくる<span class="sub">正解あり・採点する</span></button>
-        <button class="btn ghost" id="mkPoll">アンケートをつくる<span class="sub">正解なし・集計だけ</span></button>
-      </div>
-    </div>
-    <div class="card pad stack" style="margin-top:14px">
-      <div><div class="eyebrow">過去の部屋</div>
-        <h2 class="sect-t" style="margin-top:4px">前につくった部屋に戻る</h2></div>
-      <div id="roomList"></div>
-    </div>
-    <div class="card pad" style="margin-top:14px;background:var(--indigo-tint);border-color:var(--indigo-soft)">
-      <div class="row">
-        <div style="flex:1;min-width:190px">
-          <div class="eyebrow">もうひとつの使い方</div>
-          <div style="font-size:14px;margin-top:3px"><b>その場投票</b>
-            — 準備なしで、思いついた質問をその場で聞く</div>
-        </div>
-        <a class="btn ghost sm" style="text-decoration:none"
-           href="./sonoba.html${qp.get('host')?'?host='+encodeURIComponent(qp.get('host')):''}">開く</a>
-      </div>
-    </div>
-    <details class="fold" style="margin-top:14px">
-      <summary>別の端末でつくった部屋を開く</summary>
-      <div class="fold-in stack">
-        <p class="tiny">スプレッドシートの <b>rooms</b> シートから、ルームコード（A列）と権限キー（B列）を貼り付けてください。</p>
+  const joinBlock = fromLink
+    ? `<div class="card pad stack">
+        <h2 class="sect-t">表示名を入れて参加します</h2>
         <div class="row">
-          <input type="text" id="kRoom" placeholder="コード" maxlength="6"
-                 style="width:116px;flex:none;text-transform:uppercase;font-family:var(--mono);letter-spacing:.18em">
-          <input type="text" id="kKey" placeholder="権限キー" style="flex:1;min-width:190px;font-family:var(--mono);font-size:12px">
+          <input type="text" id="rc" placeholder="コード（例 K7QM）" maxlength="6" value="${esc(code)}"
+                 style="flex:1;min-width:130px;text-transform:uppercase;letter-spacing:.2em">
+          <input type="text" id="nm" placeholder="表示名" maxlength="20" style="flex:1;min-width:130px">
         </div>
-        <button class="btn ghost" id="kOpen">この部屋を開く</button>
+        <button class="btn primary wide" id="jn">参加する</button>
+        <p class="tiny">同じ表示名で入り直すと、それまでの回答を引き継ぎます。</p>
+      </div>`
+    : `<div class="join-line">
+        <span class="join-l">参加者として入る</span>
+        <input type="text" id="rc" placeholder="コード（例 K7QM）" maxlength="6" value="${esc(code)}"
+               style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.2em">
+        <input type="text" id="nm" placeholder="表示名" maxlength="20" style="flex:1;min-width:120px;display:none">
+        <button class="btn ghost" id="jn">参加する</button>
+      </div>`;
+
+  const startCards = `
+    <section class="home-sec">
+      <h2 class="home-h">はじめる</h2>
+      ${askPass?`<div class="pass-line"><input type="text" id="hp" placeholder="合言葉（配布元から聞いたもの）" autocomplete="off">
+        <span class="tiny">はじめて部屋をつくるときに1回だけ入れます</span></div>`:''}
+      <div class="start-grid">
+        <button class="start" id="mk"><span class="start-ic">${ICONS.quiz}</span>
+          <span class="start-t">クイズ</span><span class="start-d">設問と正解を用意して、1問ずつ出題・採点する</span>
+          <span class="start-go">つくる</span></button>
+        <button class="start" id="mkPoll"><span class="start-ic">${ICONS.poll}</span>
+          <span class="start-t">アンケート</span><span class="start-d">設問を用意して、正解なしで集計する</span>
+          <span class="start-go">つくる</span></button>
+        <button class="start" id="mkS"><span class="start-ic">${ICONS.sonoba}</span>
+          <span class="start-t">超サクッとモード</span><span class="start-d">準備なしで、思いついた質問をすぐ聞く。Q&amp;Aも</span>
+          <span class="start-go">はじめる</span></button>
       </div>
-    </details>`;
+    </section>
+    <section class="home-sec">
+      <h2 class="home-h">最近の部屋</h2>
+      <div id="roomList"></div>
+      <details class="fold" style="margin-top:10px">
+        <summary>別の端末でつくった部屋を開く（クイズ・アンケート）</summary>
+        <div class="fold-in stack">
+          <p class="tiny">スプレッドシートの <b>rooms</b> シートから、ルームコード（A列）と権限キー（B列）を貼り付けてください。</p>
+          <div class="row">
+            <input type="text" id="kRoom" placeholder="コード" maxlength="6"
+                   style="width:116px;flex:none;text-transform:uppercase;letter-spacing:.18em">
+            <input type="text" id="kKey" placeholder="権限キー" style="flex:1;min-width:190px;font-size:12px">
+          </div>
+          <button class="btn ghost" id="kOpen">この部屋を開く</button>
+        </div>
+      </details>
+    </section>`;
 
   $('#app').innerHTML=`
-    <div class="hero">
+    <div class="home-hero">
       <div class="tally-hero" style="color:var(--indigo)">${tallySVG(5)}${tallySVG(5)}${tallySVG(3)}</div>
-      <h1>${fromLink?'クイズに参加します':'その場の意見を、その場で数える。'}</h1>
       <p class="lead">${fromLink
-        ?'表示名を入れて参加してください。<br>出題者が投票を開けると、設問が表示されます。'
-        :'出題者が1問ずつ投票を開け、締め切ってから正解と一緒に開きます。'}</p>
+        ?'表示名を入れて参加してください。出題者が投票を開けると、設問が表示されます。'
+        :'研修やワークショップで、参加者のスマホから投票・クイズ・質問を集めます。'}</p>
     </div>
-    ${canCreate
-      ? hostCards+`<div style="margin-top:14px">${joinCard}</div>`   // 出題者にはつくる導線を先に
-      : joinCard}
+    ${canCreate ? startCards + `<section class="home-sec">${joinBlock}</section>` : joinBlock}
     ${canCreate?`<p class="tiny center" style="margin:22px 0">
       データの保存先：<b>${usingDefault()?esc(API_NAME):'自分のスプレッドシート'}</b>
       <a href="#" id="rst" style="color:var(--ink-2)">変更する</a></p>`:''}`;
 
   const rstb=$('#rst'); if(rstb) rstb.onclick=e=>{e.preventDefault();screenSetup();};
+  const passFor=()=>{ const hp=$('#hp'); return knownPass||(hp?hp.value.trim():''); };
+  const passNG=(pass)=>{ S.pass=''; S.needPass=true; saveSession();
+    toast(pass?'合言葉がちがいます':'合言葉を入れてください'); screenStart(); };
   const makeRoom=async(btn,kind)=>{
-    const keep=btn.innerHTML; btn.disabled=true; btn.textContent='作成中…';
+    if(btn.dataset.busy) return; btn.dataset.busy='1'; btn.classList.add('busy');
     try{
-      const hp=$('#hp'); const pass=knownPass||(hp?hp.value.trim():'');
+      const pass=passFor();
       const r=await call('createRoom',{nq:DEF_Q,nc:DEF_C,kind:kind,pass:pass},true);
-      if(r&&r.error==='pass'){ S.pass=''; S.needPass=true; saveSession();
-        toast(pass?'合言葉がちがいます':'合言葉を入れてください'); screenStart(); return; }
+      if(r&&r.error==='pass'){ passNG(pass); return; }
       if(pass) S.pass=pass;
       if(!r.ok) throw new Error(r.error||'失敗');
       S.role='host'; S.room=r.room; S.hostKey=r.hostKey;
       S.config=r.config; S.answers={correct:r.correct};
       S.tab='edit'; saveSession(); rememberRoom(r.room,r.hostKey,r.config.title);
       startPoll(); renderHost();
-    }catch(e){ btn.disabled=false; btn.innerHTML=keep; toast('部屋をつくれませんでした：'+e.message); }
+    }catch(e){ delete btn.dataset.busy; btn.classList.remove('busy'); toast('部屋をつくれませんでした：'+e.message); }
   };
   const mkb=$('#mk'); if(mkb) mkb.onclick=()=>makeRoom(mkb,'quiz');
   const mkp=$('#mkPoll'); if(mkp) mkp.onclick=()=>makeRoom(mkp,'poll');
+  const mks=$('#mkS'); if(mks) mks.onclick=async()=>{
+    // その場投票は sonoba.html で始める。合言葉が要るなら、先にここで確かめて覚えておく
+    const pass=passFor();
+    if(S.needPass){
+      if(!pass){ toast('合言葉を入れてください'); return; }
+      try{ const r=await call('checkPass',{pass:pass}); if(!r||!r.valid){ passNG(pass); return; } }
+      catch(e){ toast('つながりませんでした'); return; }
+      S.pass=pass; saveSession();
+    }
+    navTo(sonobaURL('?new=1'));
+  };
 
-  // 過去の部屋
   if(canCreate){
     renderRoomList();
     $('#kOpen').onclick=async()=>{
@@ -1718,15 +1802,25 @@ function screenStart(prefill){
     };
     $('#kKey').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#kOpen').click(); });
   }
+
+  // 参加：コード1つで、クイズの部屋かその場投票かを見分ける
   $('#jn').onclick=async()=>{
     const c=($('#rc').value||'').trim().toUpperCase();
-    const n=($('#nm').value||'').trim();
-    if(!c){ toast('部屋コードを入れてください'); return; }
-    if(!n){ toast('表示名を入れてください'); return; }
-    const b=$('#jn'); b.disabled=true; b.textContent='接続中…';
+    const nmEl=$('#nm'); const n=(nmEl.value||'').trim();
+    if(!c){ toast('コードを入れてください'); return; }
+    const b=$('#jn'); b.disabled=true; const keep=b.textContent; b.textContent='確認中…';
     try{
       const r=await call('getConfig',{room:c});
-      if(!r.ok) throw new Error('その部屋は見つかりません');
+      if(!r.ok){
+        const e=await call('evGet',{event:c});
+        if(e&&e.ok){ navTo(sonobaURL('?e='+c)); return; }
+        throw new Error('そのコードは見つかりません');
+      }
+      if(!n){                                  // クイズの部屋：表示名を聞く
+        nmEl.style.display=''; nmEl.focus();
+        b.disabled=false; b.textContent='参加する';
+        toast('表示名を入れてください'); return;
+      }
       S.role='guest'; S.room=c; S.name=n; S.pid=hash(n);
       S.config=r.config; S.answers={correct:r.correct||[]}; S.rev=r.rev;
       const mv=await call('myVote',{room:c,pid:S.pid});
@@ -1734,56 +1828,74 @@ function screenStart(prefill){
       await call('vote',{room:c,pid:S.pid,name:n},true);   // 参加者一覧に載せる
       if((S.config.revealed||[]).length) await loadResults();
       saveSession(); startPoll(); renderGuest();
-    }catch(e){ b.disabled=false; b.textContent='参加する'; toast(e.message); }
+    }catch(e){ b.disabled=false; b.textContent=keep; toast(e.message); }
   };
-  $('#rc').addEventListener('keydown',e=>{if(e.key==='Enter')$('#nm').focus()});
+  $('#rc').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const nm=$('#nm'); if(nm.style.display!=='none') nm.focus(); else $('#jn').click(); } });
   $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('#jn').click()});
-  if(code) setTimeout(()=>{const n=$('#nm'); if(n) n.focus();},50);
+  if(code&&fromLink) setTimeout(()=>{const n=$('#nm'); if(n) n.focus();},50);
 }
 
-/* ---------- 過去の部屋の一覧 ---------- */
+/* ---------- 最近の部屋（クイズ・アンケート・その場投票をまとめて新しい順） ---------- */
 async function renderRoomList(){
   const box=$('#roomList'); if(!box) return;
-  const saved=loadRooms();
-  if(!saved.length){
-    box.innerHTML='<div class="empty">この端末でつくった部屋はまだありません。<br>部屋をつくると、ここに残ります。</div>';
+  const saved=loadRooms(), evs=loadSonoba();
+  if(!saved.length&&!evs.length){
+    box.innerHTML='<div class="empty">この端末でつくった部屋は、ここに並びます。<br>上の3つのどれかから始めてください。</div>';
     return;
   }
   box.innerHTML='<p class="tiny"><span class="pulse"></span>状態を確認しています…</p>';
-  let live=[];
+  let live=[], liveEv=null;
   try{
-    const r=await call('roomsInfo',{keys:JSON.stringify(saved.map(s=>[s.room,s.hostKey]))});
-    if(r&&r.ok) live=r.rooms||[];
+    if(saved.length){
+      const r=await call('roomsInfo',{keys:JSON.stringify(saved.map(s=>[s.room,s.hostKey]))});
+      if(r&&r.ok) live=r.rooms||[];
+    }
+    if(evs.length){
+      const r=await call('evList',{keys:JSON.stringify(evs.map(s=>[s.ev,s.key]))});
+      if(r&&r.ok) liveEv=r.events||[];
+    }
   }catch(e){
     box.innerHTML='<p class="tiny">状態を取得できませんでした。通信を確認してください。</p>';
     return;
   }
   const by={}; live.forEach(r=>by[r.room]=r);
-  const rows=saved.map(s=>{
+  const byEv={}; (liveEv||[]).forEach(r=>byEv[r.event]=r);
+  const items=[];
+  saved.forEach(s=>{
     const v=by[s.room];
-    if(!v) return `<div class="room" style="opacity:.55;cursor:default">
-        <span class="room-code" style="color:var(--ink-3);background:var(--base-2)">${s.room}</span>
-        <span class="room-t">${esc(s.title||'（無題）')}
-          <span class="tiny" style="display:block;font-weight:400">この部屋は見つかりません（削除済み）</span></span>
-        <button class="btn ghost sm rmRoom" data-r="${s.room}">控えを消す</button>
-      </div>`;
-    const live=(v.phase==='live');
-    return `<div class="room openRoom ${live?'live':''}" data-r="${v.room}" role="button" tabindex="0">
+    if(!v){ items.push({at:s.at||0,html:`<div class="room gone">
+        <span class="room-code">${s.room}</span>
+        <span class="room-t">${esc(s.title||'（無題）')}<span class="room-s">この部屋は見つかりません（削除済み）</span></span>
+        <button class="btn ghost sm rmRoom" data-r="${s.room}">控えを消す</button></div>`}); return; }
+    const isLive=(v.phase==='live');
+    items.push({at:v.at||s.at||0,html:`<div class="room openRoom ${isLive?'live':''}" data-r="${v.room}" role="button" tabindex="0">
         <span class="room-code">${v.room}</span>
-        <span class="room-t">${esc(v.title||'（無題）')}
-          <span class="tiny" style="display:block;font-weight:400">${phaseText(v)} ／ ${v.questions}問 ／ 参加 ${v.peers}人</span></span>
-        ${live?'<span class="kind-tag live"><span class="pulse"></span>進行中</span>':''}
-        <span class="kind-tag ${v.kind==='poll'?'poll':''}">${v.kind==='poll'?'アンケート':'クイズ'}</span>
+        <span class="room-t">${esc(v.title||'（無題）')}<span class="room-s">${phaseText(v)} ／ ${v.questions}問 ／ 参加 ${v.peers}人</span></span>
+        ${isLive?'<span class="kind-tag live"><span class="pulse"></span>進行中</span>':''}
+        <span class="kind-tag ${v.kind==='poll'?'poll':'quiz'}">${v.kind==='poll'?'アンケート':'クイズ'}</span>
         <span class="room-d">${fmtDate(v.at)}</span>
-        <button class="x rmRoom" data-r="${v.room}" title="この端末の控えを消す">×</button>
-      </div>`;
-  }).join('');
-  box.innerHTML=`<div class="rooms">${rows}</div>
+        <button class="x rmRoom" data-r="${v.room}" title="この端末の控えを消す" aria-label="控えを消す">×</button></div>`});
+  });
+  evs.forEach(s=>{
+    const v=byEv[s.ev];
+    if(liveEv&&!v){ items.push({at:s.at||0,html:`<div class="room gone">
+        <span class="room-code">${esc(s.ev)}</span>
+        <span class="room-t">${esc(s.title||'超サクッとモード')}<span class="room-s">見つかりません（削除済み）</span></span>
+        <button class="btn ghost sm rmEv" data-e="${esc(s.ev)}">控えを消す</button></div>`}); return; }
+    items.push({at:(v&&v.at)||s.at||0,html:`<div class="room openEv" data-e="${esc(s.ev)}" role="button" tabindex="0">
+        <span class="room-code">${esc(s.ev)}</span>
+        <span class="room-t">${esc((v&&v.title)||s.title||'超サクッとモード')}<span class="room-s">質問 ${v?v.polls:'—'}件</span></span>
+        <span class="kind-tag sonoba">超サクッと</span>
+        <span class="room-d">${fmtDate((v&&v.at)||s.at)}</span>
+        <button class="x rmEv" data-e="${esc(s.ev)}" title="この端末の控えを消す" aria-label="控えを消す">×</button></div>`});
+  });
+  items.sort((a,b)=>b.at-a.at);
+  box.innerHTML=`<div class="rooms">${items.map(i=>i.html).join('')}</div>
     <p class="tiny" style="margin-top:9px">行を押すと開きます。×はこの端末の控えだけを消します（部屋そのものは残ります）。</p>`;
   const open=async b=>{
     const s=loadRooms().find(x=>x.room===b.dataset.r);
     if(!s||b.dataset.busy) return;
-    b.dataset.busy='1'; b.style.opacity='.5';
+    b.dataset.busy='1'; b.style.opacity='.6';
     const ok=await openAsHost(s.room,s.hostKey);
     if(!ok){ delete b.dataset.busy; b.style.opacity=''; }
   };
@@ -1791,8 +1903,15 @@ async function renderRoomList(){
     b.onclick=e=>{ if(e.target.closest('.rmRoom')) return; open(b); };
     b.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(b); } };
   });
+  box.querySelectorAll('.openEv').forEach(b=>{
+    const go=()=>{ navTo(sonobaURL('?open='+encodeURIComponent(b.dataset.e))); };
+    b.onclick=e=>{ if(e.target.closest('.rmEv')) return; go(); };
+    b.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
+  });
   box.querySelectorAll('.rmRoom').forEach(b=>b.onclick=e=>{
     e.stopPropagation(); forgetRoom(b.dataset.r); renderRoomList(); });
+  box.querySelectorAll('.rmEv').forEach(b=>b.onclick=e=>{
+    e.stopPropagation(); forgetSonoba(b.dataset.e); renderRoomList(); });
 }
 
 /* ---------- 出題者として部屋を開く ---------- */
@@ -1828,10 +1947,11 @@ function renderBar(){
              closed:'第'+(c.cur+1)+'問 締切',results:'第'+(c.cur+1)+'問 発表中'}[c.qphase]; }
   }
   const host=S.role==='host';
-  const brand=(isPoll()?'アンケート':'投票クイズ');
+  const kindTag=`<span class="kind-tag ${isPoll()?'poll':'quiz'}">${isPoll()?'アンケート':'クイズ'}</span>`;
   $('#bar').innerHTML=`
-    ${host?`<button class="brand-btn" id="barHome" title="ホーム（部屋の一覧）に戻る">${BRAND_ICON}<span class="brand">${brand}</span></button>`
-          :`<span class="brand">${brand}</span>`}
+    ${host?`<button class="brand-btn" id="barHome" title="ホーム（部屋の一覧）に戻る">${BRAND_ICON}${BRAND_NAME}</button>`
+          :`<span class="brand-btn" style="cursor:default">${BRAND_ICON}${BRAND_NAME}</span>`}
+    ${kindTag}
     <span class="phase ${cls}">${label}</span>
     <span class="bar-sp"></span>
     ${S.role==='guest'?`<span class="tiny" style="max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.name)}</span>`:''}
@@ -2685,6 +2805,8 @@ async function sync(){
    起動
    ============================================================ */
 async function boot(){
+  // その場投票などから移ってきたときのお知らせ
+  try{ const f=sessionStorage.getItem('flash'); if(f){ sessionStorage.removeItem('flash'); setTimeout(()=>toast(f),400); } }catch(e){}
   const sess=loadSession();
   const qp=new URLSearchParams(location.search);
   // 既定の保存先は「初期値」。自分で選んだ接続先があれば、そちらを優先する

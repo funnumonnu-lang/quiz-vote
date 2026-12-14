@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>その場投票</title>
+<title>超サクッとモード｜サクッと投票＆クイズ</title>
 <style>
   :root{
     /* 墨と和紙 */
@@ -523,6 +523,10 @@
   .home-btn{display:inline-flex;align-items:center;gap:6px}
   .home-btn svg{flex:none}
   @media (max-width:560px){ .home-btn .lbl{display:none} .home-btn{padding:7px 9px} }
+
+  .brand-pre{font-size:.8em;color:var(--indigo);margin-right:2px}
+  @media (max-width:420px){ .brand-pre{display:none} }
+  .kind-tag.sonoba{color:var(--green);background:var(--green-soft)}
 </style>
 </head>
 <body>
@@ -534,11 +538,15 @@
 <div id="toast" class="toast"></div>
 
 <script>
+/* ページの移動（テストでは window.__navHook で移動先を受け取る） */
+function navTo(u){ if(window.__navHook) return window.__navHook(u); location.href=u; }
+
 const BRAND_ICON='<svg width="18" height="18" viewBox="0 0 30 32" fill="none" stroke="var(--indigo)" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3,4 H27"/><path d="M16,4 V28"/><path d="M16,16 H26"/><path d="M8,13 V28"/><path d="M3,28 H27"/></svg>';
+const BRAND_NAME='<span class="brand"><span class="brand-pre">サクッと</span>投票＆クイズ</span>';
 const HOME_ICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>';
 
 /* ============================================================
-   その場投票 — 準備なしで聞いて、その場で見せる
+   超サクッとモード（旧称：その場投票）— 準備なしで聞いて、その場で見せる
    投票クイズ（index.html）と同じ Apps Script のURLにつながります
    （gas-code.gs に「その場投票用」のアクションを足してあります）
    ============================================================ */
@@ -953,144 +961,34 @@ function resultHTML(p,res,big){
 }
 
 /* ============================================================
-   接続先の設定
-   ============================================================ */
-function screenSetup(){
-  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+'<span class="brand">その場投票</span></span>';
-  $('#dock').innerHTML='';
-  const onDefault=usingDefault();
-  $('#app').innerHTML=`
-    <div class="hero" style="padding-bottom:14px">
-      <h1>${API.url?'データの保存先を変える':'はじめに保存先を決めます'}</h1>
-      <p class="lead">${onDefault
-        ? 'いまは <b>'+esc(API_NAME)+'</b> に保存されています。<br>'
-          +'自分のスプレッドシートに切り替えると、質問も回答もすべて自分の手元に残ります。'
-        : '投票クイズと同じ Apps Script のURLが使えます。<br>'
-          +'<b>gas-code.gs を最新版に貼り替えて、新しいバージョンでデプロイ</b>してから入れてください。'}</p></div>
-
-    ${(API_URL&&!onDefault)?`<div class="card pad stack" style="margin-bottom:16px">
-      <div><div class="eyebrow">いまの保存先</div>
-        <h2 class="sect-t" style="margin-top:4px">自分のスプレッドシート</h2></div>
-      <div class="link">${esc(API.url)}</div>
-      <button class="btn ghost" id="useDefault">${esc(API_NAME)}に戻す</button>
-      <p class="tiny">戻しても、自分のシートに入ったデータは消えません。</p>
-    </div>`:''}
-
-    <div class="card pad stack">
-      <div class="eyebrow">自分のシートにするとき、ウェブアプリのURL</div>
-      <input type="url" id="apiu" placeholder="https://script.google.com/macros/s/……/exec" value="${esc(onDefault?'':API.url)}">
-      <button class="btn primary" id="apisave">接続を確認して保存</button>
-      <p class="tiny">はじめて用意する場合の手順は、投票クイズの「技術者向けREADME」と同じです。</p>
-    </div>
-    ${API.url?`<p class="tiny center" style="margin:20px 0">
-      <a href="#" id="setupBack" style="color:var(--ink-2)">やめて戻る</a></p>`:''}`;
-  const bk=$('#setupBack'); if(bk) bk.onclick=e=>{e.preventDefault();screenHome();};
-  const ud=$('#useDefault');
-  if(ud) ud.onclick=async()=>{
-    ud.disabled=true; ud.textContent='確認中…';
-    const prev=API.url; API.url=API_URL;
-    try{
-      const r=await call('ping',{});
-      if(!r||!r.ok) throw new Error('bad');
-      G.needPass=!!r.needPass; G.pass='';
-      saveSession(); toast(API_NAME+'に戻しました'); screenHome();
-    }catch(e){ API.url=prev; ud.disabled=false; ud.textContent=API_NAME+'に戻す';
-      toast('既定の保存先につながりません'); }
-  };
-  $('#apisave').onclick=async()=>{
-    const v=($('#apiu').value||'').trim();
-    if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)){ toast('/exec で終わるURLを入れてください'); return; }
-    const b=$('#apisave'); b.disabled=true; b.textContent='確認中…';
-    API.url=v;
-    try{
-      const r=await call('ping',{});
-      if(!r||!r.ok) throw new Error('bad');
-      if(!r.sonoba){ b.disabled=false; b.textContent='接続を確認して保存';
-        toast('つながりましたが、gas-code.gs が古いままです。貼り替えて再デプロイしてください'); return; }
-      G.owner=true; G.needPass=!!r.needPass; G.pass=''; saveSession(); toast('接続できました'); screenHome();
-    }catch(e){ b.disabled=false; b.textContent='接続を確認して保存'; toast('つながりません。URLと公開設定を確認してください'); }
-  };
-}
-
-/* ============================================================
-   ホーム
+   ホームは index.html（サクッと投票＆クイズのホーム）に一本化している。
+   ここに来るのは ?new=1（新しくはじめる）・?open=コード（前のイベントを開く）・?e=コード（参加）のときだけ
    ============================================================ */
 function screenHome(){
   stopTimer(); closeOver();
+  // 直前のお知らせ（toast）は、移った先のホームで出す
+  try{ const t=$('#toast'); if(t&&t.classList.contains('on')&&t.textContent) sessionStorage.setItem('flash',t.textContent); }catch(e){}
   G.role=null; saveSession();
-  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+'<span class="brand">その場投票</span></span>';
-  $('#dock').innerHTML='';
-  const qp=new URLSearchParams(location.search);
-  const canHost=!HOST_PASS||qp.get('host')===HOST_PASS||G.owner||!!G.pass;
-  const knownPass=G.pass||qp.get('host')||'';
-  const askPass=canHost&&G.needPass&&!knownPass;   // GASが合言葉を求めていて、この端末はまだ知らない
-  const evs=lsGet(LSE,[]);
-  $('#app').innerHTML=`
-    <div class="hero">
-      <div class="tally-hero">${tallyMark()}${tallyMark()}</div>
-      <h1>その場で聞いて、その場で見せる。</h1>
-      <p class="lead">準備はいりません。はじめたら、思いついた質問をすぐ投票にできます。</p></div>
-    <div class="stack" style="margin-top:22px">
-    ${canHost?`<div class="card pad stack">
-      <div><div class="eyebrow">進行する</div><h2 class="sect-t" style="margin-top:4px">新しくはじめる</h2></div>
-      ${askPass?'<input type="text" id="hp" placeholder="合言葉（配布元から聞いたもの）" autocomplete="off" style="max-width:320px">':''}
-      <div class="row"><input type="text" id="ttl" maxlength="60" placeholder="名前（なくてもOK・例：新任研修 午後）" style="flex:1;min-width:200px">
-        <button class="btn primary big" id="mk">はじめる</button></div>
-      <p class="tiny">参加用のQRコードとコードがすぐ出ます。質問はあとから、その場で足していけます。</p>
-    </div>
-    ${evs.length?`<div class="card pad">
-      <div class="eyebrow">前にはじめたもの</div>
-      <div id="evlist" style="margin-top:6px">${evs.map(r=>`<div class="pl">
-        <span class="code" style="font-size:12.5px;padding:2px 4px 2px 9px">${esc(r.ev)}</span>
-        <span class="pl-t"><b>${esc(r.title||'その場投票')}</b><span class="tiny">${fmtDate(r.at)}</span></span>
-        <button class="btn ghost sm" data-open="${esc(r.ev)}">開く</button>
-        <button class="x" title="この端末の一覧から外す" data-forget="${esc(r.ev)}">×</button></div>`).join('')}</div>
-    </div>`:''}`:''}
-    <div class="card pad stack">
-      <div><div class="eyebrow">参加する</div><h2 class="sect-t" style="margin-top:4px">コードで入る</h2></div>
-      <div class="row"><input type="text" id="jc" maxlength="6" placeholder="コード（例 K7QM）"
-        style="flex:1;min-width:150px;text-transform:uppercase;font-family:var(--mono);letter-spacing:.2em">
-        <button class="btn ghost big" id="jn">参加する</button></div>
-      <p class="tiny">名前の入力はいりません。QRコードから開いた人は、この画面を通らずに入れます。</p>
-    </div>
-    ${canHost?`<div class="card pad" style="background:var(--indigo-tint);border-color:var(--indigo-soft)">
-      <div class="row">
-        <div style="flex:1;min-width:190px">
-          <div class="eyebrow">もうひとつの使い方</div>
-          <div style="font-size:14px;margin-top:3px"><b>投票クイズ</b>
-            — あらかじめ設問と正解をつくって、1問ずつ出題する</div>
-        </div>
-        <a class="btn ghost sm" style="text-decoration:none"
-           href="./index.html${qp.get('host')?'?host='+encodeURIComponent(qp.get('host')):''}">開く</a>
-      </div>
-    </div>
-    <p class="tiny center" style="margin:22px 0">
-      データの保存先：<b>${usingDefault()?esc(API_NAME):'自分のスプレッドシート'}</b>
-      <a href="#" id="rst" style="color:var(--ink-2)">変更する</a></p>`:''}
-    </div>`;
-  const rst=$('#rst'); if(rst) rst.onclick=e=>{e.preventDefault();screenSetup();};
-  const mk=$('#mk'); if(mk) mk.onclick=async()=>{
-    mk.disabled=true; mk.textContent='準備中…';
-    const d=new Date();
-    const title=($('#ttl').value||'').trim()||('その場投票 '+(d.getMonth()+1)+'/'+d.getDate());
-    try{
-      const hp=$('#hp'); const pass=knownPass||(hp?hp.value.trim():'');
-      const r=await call('evCreate',{title:title,pass:pass},true);
-      if(r&&r.error==='pass'){ G.pass=''; G.needPass=true; saveSession();
-        toast(pass?'合言葉がちがいます':'合言葉を入れてください'); screenHome(); return; }
-      if(!r.ok) throw new Error(r.error);
-      if(pass) G.pass=pass;
-      rememberEv(r.event,r.hostKey,r.title);
-      enterHost(r.event,r.hostKey,true);
-    }catch(e){ mk.disabled=false; mk.textContent='はじめる';
-      toast(/action が不明/.test(e.message)?'gas-code.gs が古いままです。貼り替えて再デプロイしてください':'はじめられませんでした：'+e.message); }
-  };
-  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
-    const r=evs.find(x=>x.ev===b.dataset.open); if(r) enterHost(r.ev,r.key,false); });
-  document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{
-    if(!confirm('この端末の一覧から外します（データは消えません）')) return; forgetEv(b.dataset.forget); screenHome(); });
-  $('#jn').onclick=()=>{ const c=($('#jc').value||'').trim().toUpperCase(); if(c.length<4){ toast('コードを入れてください'); return; } enterGuest(c); };
-  $('#jc').onkeydown=e=>{ if(e.key==='Enter') $('#jn').click(); };
+  const u=new URL('index.html',location.href); u.search=''; u.hash='';
+  navTo(u.toString());
+}
+
+/** ?new=1：イベントをつくって、そのまま進行画面へ */
+async function createAndEnter(){
+  $('#app').innerHTML='<div class="wait"><p class="muted">準備しています…</p></div>';
+  const d=new Date();
+  const title='超サクッと '+(d.getMonth()+1)+'/'+d.getDate();
+  try{
+    const r=await call('evCreate',{title:title,pass:G.pass},true);
+    if(r&&r.error==='pass'){ G.pass=''; saveSession(); toast('合言葉を確認してください'); screenHome(); return; }
+    if(!r.ok) throw new Error(r.error);
+    rememberEv(r.event,r.hostKey,r.title);
+    try{ history.replaceState(null,'',location.pathname+'?open='+r.event); }catch(e){}   // 再読み込みで二重につくらない
+    enterHost(r.event,r.hostKey,true);
+  }catch(e){
+    toast(/action が不明/.test(e.message)?'gas-code.gs が古いままです。貼り替えて再デプロイしてください':'はじめられませんでした：'+e.message);
+    screenHome();
+  }
 }
 
 function stopTimer(){ if(G.timer){ clearInterval(G.timer); G.timer=null; } }
@@ -1127,7 +1025,8 @@ async function save(){
 }
 
 function renderHost(){
-  $('#bar').innerHTML=`<button class="brand-btn" id="barHome" title="ホームに戻る">${BRAND_ICON}<span class="brand">その場投票</span></button>
+  $('#bar').innerHTML=`<button class="brand-btn" id="barHome" title="ホームに戻る">${BRAND_ICON}${BRAND_NAME}</button>
+    <span class="kind-tag sonoba">超サクッとモード</span>
     <span class="peers" id="peers"></span><span class="bar-sp"></span>
     <button class="btn ghost sm" id="bJoin">参加方法を映す</button>
     <button class="btn ghost sm" id="bPres">投影画面</button>
@@ -1152,7 +1051,7 @@ function renderHost(){
       <div class="card pad" id="hQa"></div>
     </div>`;
   const t=$('#hTitle');
-  t.onchange=()=>{ G.title=(t.value||'').trim()||'その場投票'; rememberEv(G.ev,G.key,G.title); save(); };
+  t.onchange=()=>{ G.title=(t.value||'').trim()||'超サクッとモード'; rememberEv(G.ev,G.key,G.title); save(); };
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ G.tab=b.dataset.tab; showTab(); });
   document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{ G.qa=b.dataset.qa==='1'; drawQaSw(); save(); });
   renderComposer();
@@ -1335,7 +1234,7 @@ function downloadCsv(){
   const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=(G.title||'その場投票')+'_'+G.ev+'.csv'; a.click();
+  a.download=(G.title||'超サクッとモード')+'_'+G.ev+'.csv'; a.click();
 }
 
 /* ---------- Q&A（進行役） ---------- */
@@ -1451,7 +1350,7 @@ async function enterGuest(ev){
 function applyGuest(r){ G.title=r.title; G.qa=!!r.qa; G.poll=r.poll; G.count=r.count; G.result=r.result; G.questions=r.questions||[]; }
 
 function renderGuest(){
-  $('#bar').innerHTML=`<span class="brand-btn" style="cursor:default">${BRAND_ICON}<span class="brand">その場投票</span></span><span class="bar-sp"></span>
+  $('#bar').innerHTML=`<span class="brand-btn" style="cursor:default">${BRAND_ICON}${BRAND_NAME}</span><span class="kind-tag sonoba">超サクッと</span><span class="bar-sp"></span>
     <span class="code">${esc(G.ev)}<small>参加コード</small></span>
     <button class="btn plain sm" id="gOut">退出</button>`;
   $('#gOut').onclick=()=>{ if(location.search.indexOf('e=')>=0) history.replaceState(null,'',location.pathname); screenHome(); };
@@ -1589,18 +1488,25 @@ async function sync(){
 async function boot(){
   const qp=new URLSearchParams(location.search);
   const sess=lsGet(LS,null);
-  const quiz=lsGet('quiz.v2',null);     // 同じ場所の投票クイズで接続済みなら、その設定を使う
+  const quiz=lsGet('quiz.v2',null);     // 同じ場所の投票クイズ（ホーム）の設定を使う
   // 既定の保存先は「初期値」。自分で選んだ接続先があれば、そちらを優先する
   API.url=qp.get('api')||(sess&&sess.api)||(quiz&&quiz.api)||API_URL||'';
   G.owner=!qp.get('api')&&(!!(sess&&sess.owner)||!!(quiz&&quiz.owner));
-  // 合言葉：この画面で入れたもの。なければ、同じ保存先の投票クイズで入れたものを使う
-  G.pass=(sess&&sess.pass)||((quiz&&quiz.pass&&((quiz.api||API_URL)===API.url))?quiz.pass:'');
-  if(!API.url){ screenSetup(); return; }
+  // 合言葉：同じ保存先のホーム（投票クイズ）で入れたもの
+  G.pass=((quiz&&quiz.pass&&((quiz.api||API_URL)===API.url))?quiz.pass:'')||(sess&&sess.pass)||'';
+  if(!API.url){ screenHome(); return; }          // 接続先の設定はホームで行う
   saveSession();
   const ev=(qp.get('e')||'').toUpperCase();
   if(ev){ enterGuest(ev); return; }
-  try{ const pg=await call('ping',{}); G.needPass=!!(pg&&pg.needPass); }catch(e){}   // 合言葉が要るGASか
-  // 進行役は開き直すとホームから（前のイベントは一覧から開く）。参加者は元のイベントに戻る
+  try{ const pg=await call('ping',{}); G.needPass=!!(pg&&pg.needPass); }catch(e){}
+  if(qp.get('new')){ createAndEnter(); return; }
+  const op=(qp.get('open')||'').toUpperCase();
+  if(op){
+    const r=lsGet(LSE,[]).find(x=>x.ev===op);
+    if(r){ enterHost(r.ev,r.key,false); return; }
+    toast('このイベントは、この端末ではじめたものではありません'); screenHome(); return;
+  }
+  // 参加者は元のイベントに戻る。それ以外はホームへ
   if(sess&&sess.role==='guest'&&sess.ev){ enterGuest(sess.ev); return; }
   screenHome();
 }
