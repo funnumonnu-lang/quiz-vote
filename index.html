@@ -48,9 +48,9 @@
     line-height:1.3;font-family:var(--gothic);font-weight:400}
   .phase{font-size:11px;letter-spacing:.12em;padding:4px 11px;border-radius:var(--r-p);
     border:1px solid currentColor;white-space:nowrap;font-weight:600}
-  .phase.idle{color:var(--ink-3);background:var(--base-2);border-color:transparent}
+  .phase.idle{color:var(--ink-2);background:var(--base-2);border-color:transparent}
   .phase.voting{color:var(--indigo);background:var(--indigo-soft);border-color:transparent}
-  .phase.closed{color:var(--mustard);background:var(--mustard-soft);border-color:transparent}
+  .phase.closed{color:#7a5409;background:var(--mustard-soft);border-color:transparent}
   .phase.results{color:var(--green);background:var(--green-soft);border-color:transparent}
   .phase.live{color:var(--indigo);background:var(--indigo-soft);border-color:transparent}
 
@@ -79,8 +79,9 @@
   .btn.primary:hover:not(:disabled){background:var(--indigo-2);border-color:var(--indigo-2)}
   .btn.go{background:var(--green);border-color:var(--green)}
   .btn.go:hover:not(:disabled){background:#235640;border-color:#235640}
-  .btn.stop{background:var(--mustard);border-color:var(--mustard)}
-  .btn.stop:hover:not(:disabled){background:#946709;border-color:#946709}
+  /* からし色は白文字だと薄く見えるので、ボタンだけ一段濃くする（コントラスト 5.6） */
+  .btn.stop{background:#8a5f0b;border-color:#8a5f0b}
+  .btn.stop:hover:not(:disabled){background:#714d08;border-color:#714d08}
   .btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:var(--sh-1)}
   .btn.ghost:hover:not(:disabled){border-color:var(--ink-3);background:#fff}
   .btn.plain{background:transparent;color:var(--ink-2);border-color:transparent;box-shadow:none;font-weight:600}
@@ -131,7 +132,7 @@
   .ch{display:flex;align-items:center;gap:9px;margin-top:8px}
   .ch-key{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink-3);width:16px;flex:none}
   .mark{display:inline-flex;align-items:center;gap:5px;flex:none;border:1px solid var(--line);
-    background:#fff;border-radius:var(--r-s);padding:7px 10px;font-size:12px;color:var(--ink-3);
+    background:#fff;border-radius:var(--r-s);padding:7px 10px;font-size:12px;color:var(--ink-2);
     white-space:nowrap;cursor:pointer;transition:border-color .14s,background .14s,color .14s}
   .mark:hover:not(:has(input:disabled)){border-color:var(--ink-4)}
   .mark input{margin:0;accent-color:var(--green);cursor:pointer}
@@ -140,7 +141,7 @@
   .mark.blue.on{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-soft)}
   .mark input:disabled{cursor:not-allowed}
   .mark:has(input:disabled){opacity:.7}
-  .x{border:0;background:none;color:var(--ink-4);font-size:16px;line-height:1;padding:5px 7px;
+  .x{border:0;background:none;color:var(--ink-2);font-size:16px;line-height:1;padding:5px 7px;
     border-radius:var(--r-s);flex:none;transition:background .14s,color .14s}
   .x:hover:not(:disabled){background:var(--red-soft);color:var(--red)}
   .x:disabled{opacity:.3;cursor:not-allowed}
@@ -172,7 +173,7 @@
     transition:border-color .14s,background .14s,box-shadow .14s,transform .08s}
   .opt:hover:not(:disabled){border-color:var(--ink-4);box-shadow:var(--sh-2)}
   .opt:active:not(:disabled){transform:translateY(1px)}
-  .opt-key{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink-3);
+  .opt-key{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink-2);
     flex:none;width:30px;height:30px;border-radius:var(--r-p);background:var(--base);
     display:flex;align-items:center;justify-content:center;transition:background .14s,color .14s}
   .opt-txt{flex:1;min-width:0}
@@ -196,7 +197,7 @@
   /* ---------- 設問ナビ ---------- */
   .qnav{display:flex;flex-wrap:wrap;gap:6px}
   .chip{font-family:var(--mono);font-size:12px;font-weight:600;padding:6px 9px;border-radius:var(--r-s);
-    border:1px solid var(--line);background:#fff;color:var(--ink-3);min-width:36px;text-align:center;
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);min-width:36px;text-align:center;
     transition:border-color .14s,background .14s,color .14s}
   .chip:hover:not(.now){border-color:var(--ink-4);color:var(--ink)}
   .chip.done{border-color:var(--green);color:var(--green);background:var(--green-soft)}
@@ -240,7 +241,8 @@
     display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .dock .status{font-size:12.5px;color:var(--ink-2);flex:1;min-width:110px;line-height:1.5}
   .dock .status b{color:var(--ink);font-weight:600}
-  .big{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink);line-height:1.2}
+  /* 数字を大きく見せる表示用。ボタンの .big（大きいボタン）には効かせない（文字色が墨になって読めなくなるため） */
+  .big:not(.btn){font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink);line-height:1.2}
   /* 回答数カウンタ（下部バー内） */
   .count{display:flex;align-items:baseline;gap:4px;font-family:var(--mono);
     padding:2px 14px 2px 0;border-right:1px solid var(--line);margin-right:2px}
@@ -322,17 +324,17 @@
   /* ---------- 種類の切り替え ---------- */
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-s);
     overflow:hidden;background:#fff;box-shadow:var(--sh-1)}
-  .seg-b{border:0;background:none;padding:8px 15px;color:var(--ink-3);font-weight:600;
+  .seg-b{border:0;background:none;padding:8px 15px;color:var(--ink-2);font-weight:600;
     font-size:13px;line-height:1.25;transition:background .14s,color .14s}
-  .seg-b small{display:block;font-size:10px;font-weight:400;letter-spacing:.04em;opacity:.8}
+  .seg-b small{display:block;font-size:10px;font-weight:400;letter-spacing:.04em;opacity:.9}
   .seg-b+.seg-b{border-left:1px solid var(--line)}
   .seg-b:hover:not(.on):not(:disabled){background:var(--indigo-tint);color:var(--ink)}
   .seg-b.on{background:var(--indigo);color:#fff}
   .seg-b:disabled{opacity:.45;cursor:not-allowed}
   .btn .sub{display:block;font-size:10.5px;font-weight:400;letter-spacing:.02em;opacity:.7;margin-top:2px}
   .kind-tag{font-size:10px;letter-spacing:.09em;border-radius:var(--r-p);padding:2px 9px;
-    color:var(--ink-3);background:var(--base-2);white-space:nowrap;font-weight:600}
-  .kind-tag.poll{color:var(--mustard);background:var(--mustard-soft)}
+    color:var(--ink-2);background:var(--base-2);white-space:nowrap;font-weight:600}
+  .kind-tag.poll{color:#7a5409;background:var(--mustard-soft)}
   .center{text-align:center}
   .pulse{display:inline-block;width:7px;height:7px;border-radius:var(--r-p);
     background:var(--indigo);margin-right:7px;animation:p 1.6s infinite}
@@ -370,6 +372,38 @@
   @media (prefers-reduced-motion:reduce){
     *{transition-duration:.01ms !important;animation-duration:.01ms !important}
   }
+
+  /* ============================================================
+     親しみやすさの調整（2026-12）
+     明朝・等幅・広い字間をやめ、丸ゴシックとゴシックで「はっきり読めて、やわらかい」に寄せる。
+     書体はパソコンに入っているものだけを使う（外部フォントは読み込まない）
+       Mac: ヒラギノ丸ゴ（見出し）／ヒラギノ角ゴ（本文）
+       Windows: BIZ UDPゴシック（見出し・本文）
+     ============================================================ */
+  :root{
+    --mincho:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    --gothic:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP",system-ui,sans-serif;
+    --mono:var(--gothic);
+    --r-s:10px; --r:14px; --r-l:20px;
+  }
+  body{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  h1,h2,h3{font-weight:700;letter-spacing:.02em}
+  .eyebrow{letter-spacing:.06em;font-size:11.5px;color:var(--ink-2);font-weight:700}
+  .brand{letter-spacing:.04em;font-weight:700;font-size:16px;font-family:var(--mincho)}
+  .code{letter-spacing:.12em;font-weight:700}
+  .btn{font-weight:700}
+  .btn.big{border-radius:12px}
+
+  /* 左上のアプリ名：押すとホームへ */
+  .brand-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);
+    padding:5px 9px;margin-left:-9px;border-radius:10px;cursor:pointer;white-space:nowrap}
+  .brand-btn:hover{background:var(--base-2)}
+  .brand-btn:focus-visible,.home-btn:focus-visible,.btn:focus-visible{outline:3px solid var(--indigo-soft);outline-offset:2px}
+  .brand-btn svg{flex:none}
+  /* 右上のホームボタン */
+  .home-btn{display:inline-flex;align-items:center;gap:6px}
+  .home-btn svg{flex:none}
+  @media (max-width:560px){ .home-btn .lbl{display:none} .home-btn{padding:7px 9px} }
 </style>
 </head>
 <body>
@@ -379,6 +413,9 @@
 <div id="toast" class="toast"></div>
 
 <script>
+const BRAND_ICON='<svg width="18" height="18" viewBox="0 0 30 32" fill="none" stroke="var(--indigo)" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3,4 H27"/><path d="M16,4 V28"/><path d="M16,16 H26"/><path d="M8,13 V28"/><path d="M3,28 H27"/></svg>';
+const HOME_ICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>';
+
 /* ============================================================
    投票クイズ — GitHub Pages + GAS/スプレッドシート版
    1問ずつ「投票を開ける → 締め切る → 結果を発表」を進めます
@@ -1493,7 +1530,7 @@ function applyImport(r){
    設定画面
    ============================================================ */
 function screenSetup(){
-  $('#bar').innerHTML='<span class="brand">投 票 ク イ ズ</span>';
+  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+'<span class="brand">投票クイズ</span></span>';
   $('#dock').innerHTML='';
   const already=!!API.url;
   const onDefault=usingDefault();
@@ -1539,7 +1576,7 @@ function screenSetup(){
         <b>{"ok":true}</b> と表示されれば、スプレッドシート側の準備はできています。</p>
     </div>
     ${already?`<p class="tiny center" style="margin:20px 0">
-      <a href="#" id="setupBack" style="color:var(--ink-3)">やめて戻る</a></p>`:''}`;
+      <a href="#" id="setupBack" style="color:var(--ink-2)">やめて戻る</a></p>`:''}`;
   const bk=$('#setupBack'); if(bk) bk.onclick=e=>{e.preventDefault();screenStart();};
   const ud=$('#useDefault');
   if(ud) ud.onclick=async()=>{
@@ -1571,7 +1608,7 @@ function screenSetup(){
    トップ
    ============================================================ */
 function screenStart(prefill){
-  $('#bar').innerHTML='<span class="brand">投 票 ク イ ズ</span>';
+  $('#bar').innerHTML='<span class="brand-btn" style="cursor:default">'+BRAND_ICON+'<span class="brand">投票クイズ</span></span>';
   $('#dock').innerHTML='';
   const qp=new URLSearchParams(location.search);
   const fromLink=!!qp.get('room');
@@ -1647,7 +1684,7 @@ function screenStart(prefill){
       : joinCard}
     ${canCreate?`<p class="tiny center" style="margin:22px 0">
       データの保存先：<b>${usingDefault()?esc(API_NAME):'自分のスプレッドシート'}</b>
-      <a href="#" id="rst" style="color:var(--ink-3)">変更する</a></p>`:''}`;
+      <a href="#" id="rst" style="color:var(--ink-2)">変更する</a></p>`:''}`;
 
   const rstb=$('#rst'); if(rstb) rstb.onclick=e=>{e.preventDefault();screenSetup();};
   const makeRoom=async(btn,kind)=>{
@@ -1790,12 +1827,17 @@ function renderBar(){
       label={idle:'第'+(c.cur+1)+'問 待機',voting:'第'+(c.cur+1)+'問 受付中',
              closed:'第'+(c.cur+1)+'問 締切',results:'第'+(c.cur+1)+'問 発表中'}[c.qphase]; }
   }
+  const host=S.role==='host';
+  const brand=(isPoll()?'アンケート':'投票クイズ');
   $('#bar').innerHTML=`
-    <span class="brand">${isPoll()?'アンケート':'投票クイズ'}</span>
+    ${host?`<button class="brand-btn" id="barHome" title="ホーム（部屋の一覧）に戻る">${BRAND_ICON}<span class="brand">${brand}</span></button>`
+          :`<span class="brand">${brand}</span>`}
     <span class="phase ${cls}">${label}</span>
     <span class="bar-sp"></span>
     ${S.role==='guest'?`<span class="tiny" style="max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.name)}</span>`:''}
-    <span class="code">${S.room}<small>ルームコード</small></span>`;
+    <span class="code">${S.room}<small>ルームコード</small></span>
+    ${host?`<button class="btn ghost sm home-btn" id="barHome2" aria-label="ホーム（部屋の一覧）">${HOME_ICON}<span class="lbl">ホーム</span></button>`:''}`;
+  if(host){ $('#barHome').onclick=leaveRoom; $('#barHome2').onclick=leaveRoom; }
 }
 const netbarHTML=()=>`<div id="netbar" class="card pad offline" style="display:${S.offline?'block':'none'};margin-top:14px">
   <b style="font-size:14px">通信できていません</b>
