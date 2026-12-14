@@ -389,9 +389,14 @@
 const API_URL  = 'https://script.google.com/macros/s/AKfycbwyahhe34TQ8T0pVUu2pfDZ_eAtg6rmLrrVPvvvZzETSL25pNzFewSITLAEdVScYqEPqg/exec';
 const API_NAME = 'mokumeの共有シート';   // 既定の保存先の呼び名（画面に出ます）
 
-// 出題者を限定する合言葉。?host=合言葉 を付けて開いたときだけ「部屋をつくる」が出ます。
-// 空にすると、参加リンク以外から開いた人は誰でも部屋を作れます。
-const HOST_PASS = 'mokume2026';
+/* 参加者が開く公開ページのURL。HTMLをパソコンで直接開いて（file://）使う配布版で、
+   参加用のリンクとQRをこのページに向けます。公開した場所で開いて使うだけなら関係ありません。 */
+const PUBLIC_URL = 'https://funnumonnu-lang.github.io/quiz-vote/';
+
+// 画面上で「部屋をつくる」を出す人を絞る合言葉（?host=合言葉 で開いたときだけ出す）。HTMLに書くので読めば分かる。
+// 本当の制限は gas-code.gs の CREATE_PASS でかけます（GAS側で照合するので漏れない）。
+// CREATE_PASS を設定したら、ここは空のまま。つくる画面で合言葉を聞き、一度通ればその端末に覚えます。
+const HOST_PASS = '';
 
 const DEF_Q = 10;    // 設問数の初期値
 const DEF_C = 4;     // 選択肢数の初期値
@@ -413,6 +418,7 @@ const S = {
   peers:0, answeredN:0,
   rev:0, sig:'',
   owner:false,            // 自分でこのブラウザの接続先を設定した人
+  pass:'', needPass:false, // 部屋をつくる合言葉（GASの CREATE_PASS。求められるときだけ使う）
   timer:null, busy:false, offline:false
 };
 
@@ -451,7 +457,7 @@ async function call(action,data,write){
     r=await jsonp(API.url+'?'+qstr(body));
   }
   setOffline(false);
-  if(r&&r.ok===false&&r.error&&['auth','notfound','hidden','closed','notcurrent'].indexOf(r.error)<0)
+  if(r&&r.ok===false&&r.error&&['auth','notfound','hidden','closed','notcurrent','pass'].indexOf(r.error)<0)
     throw new Error(r.error);
   return r;
 }
@@ -466,7 +472,7 @@ function setOffline(v){
 function saveSession(){
   try{ localStorage.setItem(LS,JSON.stringify({
     // 既定の保存先のときは覚えない。あとで既定を差し替えても、そのまま追随できるようにする
-    api:usingDefault()?'':API.url, owner:S.owner?1:0,
+    api:usingDefault()?'':API.url, owner:S.owner?1:0, pass:S.pass,
     role:S.role, room:S.room, hostKey:S.hostKey, name:S.name, pid:S.pid })); }catch(e){}
 }
 function loadSession(){ try{ return JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){ return null; } }
@@ -521,8 +527,14 @@ function tallySVG(n){
   }
   return out;
 }
+/* 参加用リンクの土台。パソコンで直接開いている（file://）ときは、PUBLIC_URL の公開ページに向ける */
+function joinBase(){
+  if(PUBLIC_URL&&!/^https?:$/.test(location.protocol))
+    return new URL((/\/$/.test(PUBLIC_URL)?PUBLIC_URL:PUBLIC_URL+'/').replace(/[^\/]*\.html?\/$/i,''));
+  return new URL(location.href);
+}
 function joinURL(room){
-  const u=new URL(location.href); u.hash=''; u.search='?room='+room;
+  const u=joinBase(); u.hash=''; u.search='?room='+room;
   // 既定の保存先を使っているときは付けない（参加者側も同じ既定を読むため）
   if(API.url&&API.url!==API_URL) u.search+='&api='+encodeURIComponent(API.url);
   return u.toString();
@@ -1536,6 +1548,7 @@ function screenSetup(){
     try{
       const r=await call('ping',{});
       if(!r||!r.ok) throw new Error('bad');
+      S.needPass=!!r.needPass; S.pass='';
       saveSession(); toast(API_NAME+'に戻しました'); screenStart();
     }catch(e){ API.url=prev; ud.disabled=false; ud.textContent=API_NAME+'に戻す';
       toast('既定の保存先につながりません'); }
@@ -1548,7 +1561,7 @@ function screenSetup(){
     try{
       const r=await call('ping',{});
       if(!r||!r.ok) throw new Error('bad');
-      S.owner=true; saveSession(); toast('接続できました'); screenStart();
+      S.owner=true; S.needPass=!!r.needPass; S.pass=''; saveSession(); toast('接続できました'); screenStart();
     }catch(e){ b.disabled=false; b.textContent='接続を確認して保存';
       toast('つながりません。URLと公開設定を確認してください'); }
   };
@@ -1566,7 +1579,9 @@ function screenStart(prefill){
   // 参加リンクから開いた人には入室だけを見せる。合言葉を設定していれば、それも条件に加える。
   // 参加リンクから来た人には入室だけ。それ以外は、合言葉つきで開いたか、
   // 自分でこの端末の接続先を設定した人（＝そのスプレッドシートの持ち主）だけが部屋をつくれる
-  const canCreate = !fromLink && (!HOST_PASS || qp.get('host')===HOST_PASS || S.owner);
+  const canCreate = !fromLink && (!HOST_PASS || qp.get('host')===HOST_PASS || S.owner || !!S.pass);
+  const knownPass = S.pass || qp.get('host') || '';
+  const askPass = canCreate && S.needPass && !knownPass;   // GASが合言葉を求めていて、この端末はまだ知らない
 
   const joinCard=`<div class="card pad stack">
       <div><div class="eyebrow">参加する</div>
@@ -1584,6 +1599,7 @@ function screenStart(prefill){
       <div><div class="eyebrow">出題する</div>
         <h2 class="sect-t" style="margin-top:4px">新しい部屋をつくる</h2>
         <p class="tiny">${DEF_Q}問・${DEF_C}択のひな形ができます。設問数も選択肢もあとから変えられます。</p></div>
+      ${askPass?`<input type="text" id="hp" placeholder="合言葉（配布元から聞いたもの）" autocomplete="off" style="max-width:320px">`:''}
       <div class="row">
         <button class="btn primary" id="mk">クイズをつくる<span class="sub">正解あり・採点する</span></button>
         <button class="btn ghost" id="mkPoll">アンケートをつくる<span class="sub">正解なし・集計だけ</span></button>
@@ -1637,7 +1653,11 @@ function screenStart(prefill){
   const makeRoom=async(btn,kind)=>{
     const keep=btn.innerHTML; btn.disabled=true; btn.textContent='作成中…';
     try{
-      const r=await call('createRoom',{nq:DEF_Q,nc:DEF_C,kind:kind},true);
+      const hp=$('#hp'); const pass=knownPass||(hp?hp.value.trim():'');
+      const r=await call('createRoom',{nq:DEF_Q,nc:DEF_C,kind:kind,pass:pass},true);
+      if(r&&r.error==='pass'){ S.pass=''; S.needPass=true; saveSession();
+        toast(pass?'合言葉がちがいます':'合言葉を入れてください'); screenStart(); return; }
+      if(pass) S.pass=pass;
       if(!r.ok) throw new Error(r.error||'失敗');
       S.role='host'; S.room=r.room; S.hostKey=r.hostKey;
       S.config=r.config; S.answers={correct:r.correct};
@@ -2633,6 +2653,10 @@ async function boot(){
   const urlRoom=qp.get('room');
   // 合言葉つきのリンクで一度開いたら、その端末では以後つけなくてよい
   if(HOST_PASS&&qp.get('host')===HOST_PASS&&!urlRoom){ S.owner=true; saveSession(); }
+  S.pass=(sess&&sess.pass)||'';
+  if(!urlRoom){                                     // 合言葉が要るGASか（つくる画面で使う）
+    try{ const pg=await call('ping',{}); S.needPass=!!(pg&&pg.needPass); }catch(e){}
+  }
 
   // 出題者は、開いたときは必ずホーム画面から。
   // 前の部屋は「前につくった部屋に戻る」の一覧に出るので、そこから選んで入ります。

@@ -509,9 +509,13 @@
 const API_URL  = 'https://script.google.com/macros/s/AKfycbwyahhe34TQ8T0pVUu2pfDZ_eAtg6rmLrrVPvvvZzETSL25pNzFewSITLAEdVScYqEPqg/exec';
 const API_NAME = 'mokumeの共有シート';   // 既定の保存先の呼び名（画面に出ます）
 
-// 進行役を限定する合言葉。?host=合言葉 を付けて開いたときだけ「はじめる」が出ます。
-// 空にすると、参加リンク以外から開いた人は誰でもはじめられます。（index.html と同じ値にしておく）
-const HOST_PASS = 'mokume2026';
+/* 参加者が開く公開ページのURL（index.html と同じ値）。HTMLをパソコンで直接開いて（file://）使う配布版で、
+   参加用のリンクとQRをこのページの sonoba.html に向けます。 */
+const PUBLIC_URL = 'https://funnumonnu-lang.github.io/quiz-vote/';
+
+// 画面上で「はじめる」を出す人を絞る合言葉（?host=合言葉 で開いたときだけ出す）。HTMLに書くので読めば分かる。
+// 本当の制限は gas-code.gs の CREATE_PASS でかけます。CREATE_PASS を設定したら、ここは空のまま。
+const HOST_PASS = '';
 
 const POLL = 3000;                  // 同期間隔(ms)
 const LS   = 'sonoba.v1';           // 接続先・役割・いまのイベント
@@ -530,7 +534,7 @@ const API = { url: API_URL };
 /* 既定の保存先をそのまま使っているか（自分のシートに切り替えていないか） */
 function usingDefault(){ return !!API_URL && API.url===API_URL; }
 const G = {
-  role:null, ev:'', key:'', title:'', owner:false,
+  role:null, ev:'', key:'', title:'', owner:false, pass:'', needPass:false,
   // 進行役
   polls:[], cur:'', qa:true, counts:{}, results:{}, peers:0, questions:[],
   // 参加者
@@ -574,7 +578,7 @@ async function call(action,data,write){
     r=await jsonp(API.url+'?'+qstr(body));
   }
   setOffline(false);
-  if(r&&r.ok===false&&r.error&&['auth','notfound','hidden','closed','notcurrent'].indexOf(r.error)<0)
+  if(r&&r.ok===false&&r.error&&['auth','notfound','hidden','closed','notcurrent','pass'].indexOf(r.error)<0)
     throw new Error(r.error);
   return r;
 }
@@ -589,7 +593,7 @@ function setOffline(v){
 function lsGet(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 // 既定の保存先のときは覚えない。あとで既定を差し替えても、そのまま追随できるようにする
-function saveSession(){ lsSet(LS,{api:usingDefault()?'':API.url,owner:G.owner?1:0,role:G.role,ev:G.ev,key:G.key}); }
+function saveSession(){ lsSet(LS,{api:usingDefault()?'':API.url,owner:G.owner?1:0,pass:G.pass,role:G.role,ev:G.ev,key:G.key}); }
 function rememberEv(ev,key,title){
   const a=lsGet(LSE,[]).filter(r=>r.ev!==ev);
   a.unshift({ev:ev,key:key,title:title||'',at:Date.now()}); lsSet(LSE,a.slice(0,40));
@@ -622,8 +626,14 @@ function fmtDate(ms){
 const STROKE=['M3,4 H27','M16,4 V28','M16,16 H26','M8,13 V28','M3,28 H27'];
 function tallyMark(){ return '<svg width="26" height="28" viewBox="0 0 30 32" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round">'+
   STROKE.map(d=>'<path d="'+d+'"/>').join('')+'</svg>'; }
+/* 参加用リンクの土台。パソコンで直接開いている（file://）ときは、PUBLIC_URL の公開ページに向ける */
+function joinBase(){
+  if(PUBLIC_URL&&!/^https?:$/.test(location.protocol))
+    return new URL('sonoba.html',(/\/$/.test(PUBLIC_URL)?PUBLIC_URL:PUBLIC_URL+'/').replace(/[^\/]*\.html?\/$/i,''));
+  return new URL(location.href);
+}
 function joinURL(ev){
-  const u=new URL(location.href); u.hash=''; u.search='?e='+ev;
+  const u=joinBase(); u.hash=''; u.search='?e='+ev;
   if(!API_URL&&API.url) u.search+='&api='+encodeURIComponent(API.url);
   return u.toString();
 }
@@ -944,6 +954,7 @@ function screenSetup(){
     try{
       const r=await call('ping',{});
       if(!r||!r.ok) throw new Error('bad');
+      G.needPass=!!r.needPass; G.pass='';
       saveSession(); toast(API_NAME+'に戻しました'); screenHome();
     }catch(e){ API.url=prev; ud.disabled=false; ud.textContent=API_NAME+'に戻す';
       toast('既定の保存先につながりません'); }
@@ -958,7 +969,7 @@ function screenSetup(){
       if(!r||!r.ok) throw new Error('bad');
       if(!r.sonoba){ b.disabled=false; b.textContent='接続を確認して保存';
         toast('つながりましたが、gas-code.gs が古いままです。貼り替えて再デプロイしてください'); return; }
-      G.owner=true; saveSession(); toast('接続できました'); screenHome();
+      G.owner=true; G.needPass=!!r.needPass; G.pass=''; saveSession(); toast('接続できました'); screenHome();
     }catch(e){ b.disabled=false; b.textContent='接続を確認して保存'; toast('つながりません。URLと公開設定を確認してください'); }
   };
 }
@@ -972,7 +983,9 @@ function screenHome(){
   $('#bar').innerHTML='<span class="brand">そ の 場 投 票</span>';
   $('#dock').innerHTML='';
   const qp=new URLSearchParams(location.search);
-  const canHost=!HOST_PASS||qp.get('host')===HOST_PASS||G.owner;
+  const canHost=!HOST_PASS||qp.get('host')===HOST_PASS||G.owner||!!G.pass;
+  const knownPass=G.pass||qp.get('host')||'';
+  const askPass=canHost&&G.needPass&&!knownPass;   // GASが合言葉を求めていて、この端末はまだ知らない
   const evs=lsGet(LSE,[]);
   $('#app').innerHTML=`
     <div class="hero">
@@ -982,6 +995,7 @@ function screenHome(){
     <div class="stack" style="margin-top:22px">
     ${canHost?`<div class="card pad stack">
       <div><div class="eyebrow">進行する</div><h2 class="sect-t" style="margin-top:4px">新しくはじめる</h2></div>
+      ${askPass?'<input type="text" id="hp" placeholder="合言葉（配布元から聞いたもの）" autocomplete="off" style="max-width:320px">':''}
       <div class="row"><input type="text" id="ttl" maxlength="60" placeholder="名前（なくてもOK・例：新任研修 午後）" style="flex:1;min-width:200px">
         <button class="btn primary big" id="mk">はじめる</button></div>
       <p class="tiny">参加用のQRコードとコードがすぐ出ます。質問はあとから、その場で足していけます。</p>
@@ -1022,8 +1036,12 @@ function screenHome(){
     const d=new Date();
     const title=($('#ttl').value||'').trim()||('その場投票 '+(d.getMonth()+1)+'/'+d.getDate());
     try{
-      const r=await call('evCreate',{title:title},true);
+      const hp=$('#hp'); const pass=knownPass||(hp?hp.value.trim():'');
+      const r=await call('evCreate',{title:title,pass:pass},true);
+      if(r&&r.error==='pass'){ G.pass=''; G.needPass=true; saveSession();
+        toast(pass?'合言葉がちがいます':'合言葉を入れてください'); screenHome(); return; }
       if(!r.ok) throw new Error(r.error);
+      if(pass) G.pass=pass;
       rememberEv(r.event,r.hostKey,r.title);
       enterHost(r.event,r.hostKey,true);
     }catch(e){ mk.disabled=false; mk.textContent='はじめる';
@@ -1536,10 +1554,13 @@ async function boot(){
   // 既定の保存先は「初期値」。自分で選んだ接続先があれば、そちらを優先する
   API.url=qp.get('api')||(sess&&sess.api)||(quiz&&quiz.api)||API_URL||'';
   G.owner=!qp.get('api')&&(!!(sess&&sess.owner)||!!(quiz&&quiz.owner));
+  // 合言葉：この画面で入れたもの。なければ、同じ保存先の投票クイズで入れたものを使う
+  G.pass=(sess&&sess.pass)||((quiz&&quiz.pass&&((quiz.api||API_URL)===API.url))?quiz.pass:'');
   if(!API.url){ screenSetup(); return; }
   saveSession();
   const ev=(qp.get('e')||'').toUpperCase();
   if(ev){ enterGuest(ev); return; }
+  try{ const pg=await call('ping',{}); G.needPass=!!(pg&&pg.needPass); }catch(e){}   // 合言葉が要るGASか
   // 進行役は開き直すとホームから（前のイベントは一覧から開く）。参加者は元のイベントに戻る
   if(sess&&sess.role==='guest'&&sess.ev){ enterGuest(sess.ev); return; }
   screenHome();
